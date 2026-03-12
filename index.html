@@ -1,0 +1,2288 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Git Workflow Training</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+      :root {
+        --bg: #0F1117;
+        --surface: #1A1D27;
+        --surface2: #232733;
+        --border: #2E3345;
+        --text: #E8EAF0;
+        --text-muted: #8B90A0;
+        --accent: #6C9CFC;
+        --accent-dim: #4A7ADA;
+        --green: #4ADE80;
+        --green-dim: rgba(74, 222, 128, 0.12);
+        --orange: #FB923C;
+        --orange-dim: rgba(251, 146, 60, 0.12);
+        --red: #F87171;
+        --red-dim: rgba(248, 113, 113, 0.12);
+        --purple: #A78BFA;
+        --purple-dim: rgba(167, 139, 250, 0.12);
+        --cyan: #22D3EE;
+        --cyan-dim: rgba(34, 211, 238, 0.12);
+        --yellow: #FACC15;
+      }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; }
+      code, .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.88em; }
+
+      .slide-deck { width: 100vw; height: 100vh; position: relative; }
+      .slide { position: absolute; inset: 0; display: none; flex-direction: column; padding: 3.5rem 5rem 70px; overflow-y: auto; }
+      .slide.active { display: flex; }
+
+      .nav-bar {
+        position: fixed; bottom: 0; left: 0; right: 0; height: 52px;
+        background: var(--surface); border-top: 1px solid var(--border);
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 2rem; z-index: 100; user-select: none;
+      }
+      .nav-bar button {
+        background: none; border: 1px solid var(--border); color: var(--text-muted);
+        padding: 6px 18px; border-radius: 6px; cursor: pointer;
+        font-family: inherit; font-size: 0.85rem; transition: all 0.2s;
+      }
+      .nav-bar button:hover { border-color: var(--accent); color: var(--accent); }
+      .nav-center { display: flex; align-items: center; gap: 1.5rem; }
+      .nav-bar .slide-counter { color: var(--text-muted); font-size: 0.85rem; }
+      .nav-bar .section-label { color: var(--accent); font-size: 0.8rem; font-weight: 500; }
+        background: none; border: 1px solid var(--border); color: var(--text-muted);
+        padding: 6px 14px; border-radius: 6px; cursor: pointer;
+        font-family: inherit; font-size: 0.8rem; transition: all 0.2s;
+      }
+      .progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); transition: width 0.35s ease; z-index: 101; }
+
+      .slide h1 { font-size: 2.8rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 1rem; }
+      .slide h2 { font-size: 1.9rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 1.5rem; line-height: 1.25; }
+      .slide h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text); }
+      .slide p { font-size: 1.05rem; line-height: 1.6; color: var(--text-muted); max-width: 52ch; }
+
+      .tag { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem; }
+      .tag.blue { background: rgba(108,156,252,0.15); color: var(--accent); }
+      .tag.green { background: var(--green-dim); color: var(--green); }
+      .tag.orange { background: var(--orange-dim); color: var(--orange); }
+      .tag.purple { background: var(--purple-dim); color: var(--purple); }
+      .tag.red { background: var(--red-dim); color: var(--red); }
+      .tag.cyan { background: var(--cyan-dim); color: var(--cyan); }
+
+      .title-slide { justify-content: center; align-items: center; text-align: center; }
+      .title-slide h1 { font-size: 3.5rem; margin-bottom: 0.5rem; }
+      .title-slide .subtitle { font-size: 1.25rem; color: var(--text-muted); font-weight: 400; margin-bottom: 2rem; }
+      .title-slide .meta { font-size: 0.9rem; color: var(--accent); font-weight: 500; }
+
+      .section-divider { justify-content: center; align-items: flex-start; padding-left: 8rem; }
+      .section-divider .section-number { font-size: 5rem; font-weight: 700; color: var(--accent); opacity: 0.25; line-height: 1; margin-bottom: 0.5rem; }
+
+      .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; flex: 1; align-items: start; }
+      .two-col.wide-narrow { grid-template-columns: 3fr 2fr; }
+
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.3rem 1.5rem; }
+      .card h3 { margin-bottom: 0.3rem; }
+      .card p { font-size: 0.92rem; }
+      .card-grid { display: grid; gap: 1rem; }
+      .card-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+      .card-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+      .code-block {
+        background: #0D0E12; border: 1px solid var(--border); border-radius: 8px;
+        padding: 1.1rem 1.4rem; font-family: 'JetBrains Mono', monospace;
+        font-size: 0.82rem; line-height: 1.75; overflow-x: auto;
+        margin: 0.5rem 0; color: var(--text-muted);
+      }
+      .code-block .cmd { color: var(--green); }
+      .code-block .flag { color: var(--orange); }
+      .code-block .comment { color: #555B6E; font-style: italic; }
+      .code-block .string { color: var(--cyan); }
+      .code-block .branch { color: var(--purple); }
+
+      .highlight-box { border-left: 3px solid var(--accent); background: rgba(108,156,252,0.06); padding: 0.8rem 1.3rem; border-radius: 0 8px 8px 0; margin: 0.75rem 0; }
+      .highlight-box p { color: var(--text); font-size: 0.95rem; }
+
+      .env-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.95rem; }
+      .env-table th { text-align: left; padding: 0.7rem 1.2rem; color: var(--text-muted); font-weight: 500; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid var(--border); }
+      .env-table td { padding: 0.8rem 1.2rem; border-bottom: 1px solid var(--border); }
+      .env-table tr:last-child td { border-bottom: none; }
+
+      .do-dont { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+      .do-list, .dont-list { border-radius: 10px; padding: 1.5rem; }
+      .do-list { background: var(--green-dim); border: 1px solid rgba(74,222,128,0.2); }
+      .dont-list { background: var(--red-dim); border: 1px solid rgba(248,113,113,0.2); }
+      .do-list h3 { color: var(--green); }
+      .dont-list h3 { color: var(--red); }
+      .do-list li, .dont-list li { font-size: 0.92rem; line-height: 1.6; margin-bottom: 0.35rem; color: var(--text); list-style: none; }
+      .do-list li::before { content: "✓ "; color: var(--green); font-weight: 700; }
+      .dont-list li::before { content: "✗ "; color: var(--red); font-weight: 700; }
+
+      .steps { display: flex; flex-direction: column; gap: 0.6rem; }
+      .step { display: flex; gap: 1rem; align-items: flex-start; }
+      .step-num { width: 32px; height: 32px; border-radius: 50%; background: rgba(108,156,252,0.15); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; margin-top: 2px; }
+      .step-content h4 { font-size: 1rem; font-weight: 600; margin-bottom: 0.15rem; }
+      .step-content p { font-size: 0.88rem; line-height: 1.4; }
+
+      .flow-horizontal { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: nowrap; }
+      .flow-box { padding: 0.6rem 1.2rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; text-align: center; white-space: nowrap; border: 2px solid; }
+      .flow-arrow { font-size: 1.2rem; color: var(--text-muted); padding: 0 0.5rem; flex-shrink: 0; }
+
+      .diagram-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+
+      .mental-model { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 0.75rem; }
+      .model-box { border-radius: 10px; padding: 1.3rem; }
+      .model-box ul { list-style: none; margin-top: 0.5rem; }
+      .model-box li { font-size: 0.92rem; line-height: 1.7; color: var(--text); padding-left: 1.2rem; position: relative; }
+      .model-box li::before { content: "→"; position: absolute; left: 0; color: var(--text-muted); }
+
+      .question-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 0.75rem; }
+      .question-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.3rem; font-size: 1.05rem; line-height: 1.4; color: var(--text); }
+      .question-item .q-num { color: var(--accent); font-weight: 700; margin-right: 0.5rem; }
+
+      .toc { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
+      .toc-item { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 1rem; border-radius: 8px; }
+      .toc-num { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; min-width: 24px; }
+      .toc-text { font-size: 1.05rem; color: var(--text); }
+      .toc-tag { margin-left: auto; font-size: 0.7rem; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+
+      .timeline { display: flex; flex-direction: column; gap: 0; margin: 0.75rem 0; position: relative; padding-left: 2rem; }
+      .timeline::before { content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: var(--border); }
+      .timeline-item { position: relative; padding: 0.5rem 0 0.5rem 1.5rem; }
+      .timeline-item::before { content: ''; position: absolute; left: -2rem; top: 0.75rem; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); background: var(--bg); z-index: 2; }
+      .timeline-item.green::before { border-color: var(--green); }
+      .timeline-item.orange::before { border-color: var(--orange); }
+      .timeline-item.purple::before { border-color: var(--purple); }
+      .timeline-item.cyan::before { border-color: var(--cyan); }
+      .timeline-item.yellow::before { border-color: var(--yellow); }
+      .timeline-item.red::before { border-color: var(--red); }
+      .timeline-item .tl-time { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
+      .timeline-item .tl-action { font-size: 0.92rem; color: var(--text); line-height: 1.4; }
+      .timeline-item .tl-detail { font-size: 0.8rem; color: var(--text-muted); }
+
+      .conflict-block { background: #0D0E12; border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.2rem; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.7; margin: 0.5rem 0; }
+      .conflict-marker { color: var(--red); font-weight: 700; }
+      .conflict-yours { color: var(--green); }
+      .conflict-theirs { color: var(--orange); }
+
+      .icon-card { display: flex; gap: 1rem; align-items: flex-start; }
+      .icon-card .icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; font-weight: 700; }
+
+      @media (max-width: 900px) {
+        .slide { padding: 2rem 2.5rem 70px; }
+        .two-col, .do-dont, .mental-model { grid-template-columns: 1fr; }
+        .card-grid.cols-3 { grid-template-columns: 1fr; }
+        .slide h1 { font-size: 2rem; }
+        .title-slide h1 { font-size: 2.5rem; }
+        .section-divider { padding-left: 3rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="slide-deck" id="deck">
+      <!-- ═══ SLIDE: TITLE ═══ -->
+      <div class="slide title-slide" data-section="Welcome">
+        <span class="tag blue">Glide Path</span>
+        <h1>Git Workflow Overview</h1>
+        <p class="subtitle">AmericanEagle.com Enterprise WordPress Team</p>
+      </div>
+
+      <!-- ═══ SLIDE: AGENDA ═══ -->
+      <!-- ═══ SLIDE: ICEBREAKER ═══ -->
+      <div class="slide" data-section="Welcome">
+        <span class="tag orange">Before We Start</span>
+        <h2>Questions</h2>
+        <div class="question-list">
+          <div class="question-item">
+            <span class="q-num">1.</span> Have you used Git before?
+          </div>
+          <div class="question-item">
+            <span class="q-num">2.</span> Comfortable with branches?
+          </div>
+          <div class="question-item">
+            <span class="q-num">3.</span> Worked with Pull Requests?
+          </div>
+          <div class="question-item">
+            <span class="q-num">4.</span> Current branching strategy?
+          </div>
+          <div class="question-item">
+            <span class="q-num">5.</span> Current deployment strategy?
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SECTION A: GIT FUNDAMENTALS ═══ -->
+      <div class="slide section-divider" data-section="A: Git Fundamentals">
+        <span class="section-number">A</span>
+        <h1>Git Fundamentals</h1>
+        <p>Repos, commits, branches, pull requests</p>
+      </div>
+
+      <!-- What is Git? -->
+      <div class="slide" data-section="A: Git Fundamentals">
+        <span class="tag orange">Fundamentals</span>
+        <h2>What is Git?</h2>
+        <div class="two-col">
+          <div>
+            <div class="card" style="margin-bottom: 1rem">
+              <h3>Version control system</h3>
+              <p>Tracks every change, who made it, when</p>
+            </div>
+            <div class="card">
+              <h3>Git vs GitHub</h3>
+              <p>
+                <strong style="color: var(--text)">Git</strong> = the tool
+                (local)<br />
+                <strong style="color: var(--text)">GitHub</strong> = hosting +
+                collaboration
+              </p>
+            </div>
+          </div>
+          <div class="diagram-box">
+            <h3
+              style="
+                color: var(--text-muted);
+                font-size: 0.8rem;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+              "
+            >
+              Without Git
+            </h3>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 0.3rem;
+                width: 100%;
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 0.78rem;
+                color: var(--text-muted);
+              "
+            >
+              <div
+                style="
+                  padding: 0.4rem 0.8rem;
+                  background: var(--surface2);
+                  border-radius: 4px;
+                "
+              >
+                📄 homepage_final.html
+              </div>
+              <div
+                style="
+                  padding: 0.4rem 0.8rem;
+                  background: var(--surface2);
+                  border-radius: 4px;
+                "
+              >
+                📄 homepage_final_v2.html
+              </div>
+              <div
+                style="
+                  padding: 0.4rem 0.8rem;
+                  background: var(--surface2);
+                  border-radius: 4px;
+                "
+              >
+                📄 homepage_FINAL_actual.html
+              </div>
+              <div
+                style="
+                  padding: 0.4rem 0.8rem;
+                  background: var(--surface2);
+                  border-radius: 4px;
+                "
+              >
+                📄 homepage_FINAL_actual_fixed.html
+              </div>
+            </div>
+            <div
+              style="
+                border-top: 1px solid var(--border);
+                width: 100%;
+                margin: 0.4rem 0;
+              "
+            ></div>
+            <h3
+              style="
+                color: var(--green);
+                font-size: 0.8rem;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+              "
+            >
+              With Git
+            </h3>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 0.3rem;
+                width: 100%;
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 0.78rem;
+              "
+            >
+              <div
+                style="
+                  padding: 0.4rem 0.8rem;
+                  background: var(--surface2);
+                  border-radius: 4px;
+                  color: var(--text);
+                "
+              >
+                📄 homepage.html
+              </div>
+              <div
+                style="
+                  padding: 0.3rem 0.8rem;
+                  font-size: 0.72rem;
+                  color: var(--text-muted);
+                "
+              >
+                <span style="color: var(--green)">a3f2c</span> · "Fix nav
+                layout" · 2hrs ago<br />
+                <span style="color: var(--green)">91be7</span> · "Add hero
+                section" · yesterday<br />
+                <span style="color: var(--green)">d44f1</span> · "Initial
+                homepage" · 3 days ago
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Repos & Commits -->
+      <div class="slide" data-section="A: Git Fundamentals">
+        <span class="tag orange">Fundamentals</span>
+        <h2>Repos & Commits</h2>
+        <div class="two-col">
+          <div>
+            <div class="card" style="margin-bottom: 1rem">
+              <h3>📁 Repository</h3>
+              <p>
+                <strong style="color: var(--text)">Remote</strong> = on
+                GitHub<br />
+                <strong style="color: var(--text)">Local</strong> = your machine
+              </p>
+            </div>
+            <div class="card">
+              <h3>💾 Commit</h3>
+              <p>Snapshot with unique ID, message, author, timestamp</p>
+            </div>
+          </div>
+          <div>
+            <div class="code-block">
+              <span class="comment"># Clone (first time only)</span><br />
+              <span class="cmd">git clone</span>
+              <span class="string">https://github.com/team/project.git</span
+              ><br /><br />
+              <span class="comment"># Everyday workflow</span><br />
+              <span class="cmd">git add</span>
+              .&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                class="comment"
+                ># stage changes</span
+              ><br />
+              <span class="cmd">git commit</span> <span class="flag">-m</span>
+              <span class="string">"Message"</span>&nbsp;<span class="comment"
+                ># save snapshot</span
+              ><br />
+              <span class="cmd">git push</span
+              >&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                class="comment"
+                ># upload to GitHub</span
+              >
+            </div>
+            <div class="highlight-box">
+              <p>
+                <span style="color: var(--green)"
+                  >✓ "Fix nav dropdown on mobile"</span
+                ><br />
+                <span style="color: var(--red)">✗ "Fixed stuff"</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Branches -->
+      <div class="slide" data-section="A: Git Fundamentals">
+        <span class="tag orange">Fundamentals</span>
+        <h2>Branches</h2>
+        <div class="two-col">
+          <div>
+            <div class="card" style="margin-bottom: 1rem">
+              <h3>Independent line of work</h3>
+              <p>Branch off → work in isolation → merge back when ready</p>
+            </div>
+            <div class="code-block">
+              <span class="cmd">git checkout</span>
+              <span class="flag">-b</span>
+              <span class="branch">feature/TASK-34-new-header</span>&nbsp;<span
+                class="comment"
+                ># create + switch</span
+              ><br />
+              <span class="cmd">git branch</span
+              >&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                class="comment"
+                ># list all</span
+              ><br />
+              <span class="cmd">git checkout</span>
+              <span class="branch">main</span
+              >&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                class="comment"
+                ># switch</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pull Requests -->
+      <div class="slide" data-section="A: Git Fundamentals">
+        <span class="tag orange">Fundamentals</span>
+        <h2>Pull Requests (PRs)</h2>
+        <div class="two-col">
+          <div>
+            <div class="card" style="margin-bottom: 0.75rem">
+              <h3>Request to merge one branch into another</h3>
+              <p>Code review, comments, approval → merge</p>
+            </div>
+            <div
+              class="flow-horizontal"
+              style="justify-content: flex-start; margin-top: 1rem"
+            >
+              <div
+                class="flow-box"
+                style="
+                  border-color: var(--purple);
+                  background: var(--purple-dim);
+                  color: var(--purple);
+                  font-size: 0.78rem;
+                "
+              >
+                Your Branch
+              </div>
+              <div class="flow-arrow">→</div>
+              <div
+                class="flow-box"
+                style="
+                  border-color: var(--orange);
+                  background: var(--orange-dim);
+                  color: var(--orange);
+                  font-size: 0.78rem;
+                "
+              >
+                Open PR
+              </div>
+              <div class="flow-arrow">→</div>
+              <div
+                class="flow-box"
+                style="
+                  border-color: var(--cyan);
+                  background: var(--cyan-dim);
+                  color: var(--cyan);
+                  font-size: 0.78rem;
+                "
+              >
+                Review
+              </div>
+              <div class="flow-arrow">→</div>
+              <div
+                class="flow-box"
+                style="
+                  border-color: var(--green);
+                  background: var(--green-dim);
+                  color: var(--green);
+                  font-size: 0.78rem;
+                "
+              >
+                Merge ✓
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <h3>In our workflow</h3>
+              <p>
+                <strong style="color: var(--text)">Everything</strong> moves via
+                PRs — no direct pushes to shared branches
+              </p>
+              <div
+                style="
+                  margin-top: 0.75rem;
+                  font-size: 0.88rem;
+                  line-height: 1.7;
+                  color: var(--text);
+                "
+              >
+                → Audit trail<br />
+                → At least one reviewer (except develop)<br />
+                → Safety net
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SECTION B: OUR WORKFLOW ═══ -->
+      <div class="slide section-divider" data-section="B: Our Workflow">
+        <span class="section-number">B</span>
+        <h1>Our Git Workflow</h1>
+        <p>Environments, branches, releases</p>
+      </div>
+
+      <!-- Why have a workflow -->
+      <div class="slide" data-section="B: Our Workflow">
+        <span class="tag green">Workflow</span>
+        <h2>Why?</h2>
+        <div class="card-grid cols-2">
+          <div class="card">
+            <h3>🛡️ Safety net</h3>
+            <p>Multiple checkpoints before code reaches production</p>
+          </div>
+          <div class="card">
+            <h3>🔀 Parallel work</h3>
+            <p>Everyone works on isolated branches simultaneously</p>
+          </div>
+          <div class="card">
+            <h3>📋 Audit trail</h3>
+            <p>Every change tracked, every deploy reviewed</p>
+          </div>
+          <div class="card">
+            <h3>📦 Controlled releases</h3>
+            <p>Features bundled, tested together, deployed deliberately</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Environments -->
+      <div class="slide" data-section="B: Our Workflow">
+        <span class="tag green">Workflow</span>
+        <h2>Four Environments</h2>
+        <div class="card" style="overflow: hidden">
+          <table class="env-table">
+            <thead>
+              <tr>
+                <th>Branch</th>
+                <th>Environment</th>
+                <th>Purpose</th>
+                <th>Who</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <span class="mono" style="color: var(--cyan)">develop</span>
+                </td>
+                <td>Development</td>
+                <td>Testing sandbox</td>
+                <td>Developers</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="mono" style="color: var(--orange)">staging</span>
+                </td>
+                <td>Staging</td>
+                <td>Client UAT</td>
+                <td>Client + Devs</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="mono" style="color: var(--purple)">preprod</span>
+                </td>
+                <td>Pre-production</td>
+                <td>Final validation</td>
+                <td>Final approvers</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="mono" style="color: var(--green)">main</span>
+                </td>
+                <td>Production</td>
+                <td>Live site</td>
+                <td>End users</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flow-horizontal" style="margin-top: 1.5rem">
+          <div
+            class="flow-box"
+            style="
+              border-color: var(--cyan);
+              background: var(--cyan-dim);
+              color: var(--cyan);
+              font-size: 0.78rem;
+            "
+          >
+            develop
+          </div>
+          <div class="flow-arrow">→</div>
+          <div
+            class="flow-box"
+            style="
+              border-color: var(--orange);
+              background: var(--orange-dim);
+              color: var(--orange);
+              font-size: 0.78rem;
+            "
+          >
+            staging
+          </div>
+          <div class="flow-arrow">→</div>
+          <div
+            class="flow-box"
+            style="
+              border-color: var(--purple);
+              background: var(--purple-dim);
+              color: var(--purple);
+              font-size: 0.78rem;
+            "
+          >
+            preprod
+          </div>
+          <div class="flow-arrow">→</div>
+          <div
+            class="flow-box"
+            style="
+              border-color: var(--green);
+              background: var(--green-dim);
+              color: var(--green);
+              font-size: 0.78rem;
+            "
+          >
+            main
+          </div>
+        </div>
+      </div>
+
+      <!-- Mental Model -->
+      <div class="slide" data-section="B: Our Workflow">
+        <span class="tag green">Workflow</span>
+        <h2>Two Types of Branch</h2>
+        <div class="mental-model">
+          <div
+            class="model-box"
+            style="
+              background: var(--orange-dim);
+              border: 1px solid rgba(251, 146, 60, 0.2);
+            "
+          >
+            <h3 style="color: var(--orange)">🔧 Dirty</h3>
+            <ul>
+              <li><code style="color: var(--cyan)">develop</code></li>
+              <li><code style="color: var(--orange)">staging</code></li>
+            </ul>
+            <p
+              style="
+                font-size: 0.82rem;
+                color: var(--text-muted);
+                margin-top: 0.5rem;
+              "
+            >
+              Messy histories OK. Can be reset when not in use.
+            </p>
+          </div>
+          <div
+            class="model-box"
+            style="
+              background: var(--green-dim);
+              border: 1px solid rgba(74, 222, 128, 0.2);
+            "
+          >
+            <h3 style="color: var(--green)">✨ Clean</h3>
+            <ul>
+              <li>
+                <code style="color: var(--accent)">feature/*</code> ·
+                <code style="color: var(--yellow)">release/*</code>
+              </li>
+              <li>
+                <code style="color: var(--purple)">preprod</code> ·
+                <code style="color: var(--green)">main</code>
+              </li>
+            </ul>
+            <p
+              style="
+                font-size: 0.82rem;
+                color: var(--text-muted);
+                margin-top: 0.5rem;
+              "
+            >
+              Pristine histories. Never pollute.
+            </p>
+          </div>
+        </div>
+        <div class="highlight-box" style="margin-top: 1.25rem">
+          <p>
+            🚨 <strong>Golden Rule:</strong> Never merge <code>develop</code> or
+            <code>staging</code> into a feature branch.
+          </p>
+        </div>
+      </div>
+
+      <!-- Branch from main -->
+      <div class="slide" data-section="B: Our Workflow">
+        <span class="tag green">Workflow</span>
+        <h2>
+          Always branch from <code style="color: var(--green)">main</code>
+        </h2>
+        <div class="two-col">
+          <div>
+            <div class="code-block">
+              <span class="cmd">git checkout</span>
+              <span class="branch">main</span><br />
+              <span class="cmd">git pull</span> origin main<br />
+              <span class="cmd">git checkout</span>
+              <span class="flag">-b</span>
+              <span class="branch">feature/your-feature-name</span>
+            </div>
+            <div
+              style="
+                margin-top: 1.25rem;
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 0.88rem;
+                line-height: 2;
+              "
+            >
+              <span style="color: var(--accent)">feature/</span
+              ><span style="color: var(--text-muted)">new-contact-form</span
+              ><br />
+              <span style="color: var(--orange)">bugfix/</span
+              ><span style="color: var(--text-muted)">broken-nav-links</span
+              ><br />
+              <span style="color: var(--red)">hotfix/</span
+              ><span style="color: var(--text-muted)"
+                >critical-security-patch</span
+              >
+            </div>
+          </div>
+          <div class="diagram-box">
+            <svg
+              viewBox="0 0 380 200"
+              style="width: 100%; max-width: 380px"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <line
+                x1="50"
+                y1="50"
+                x2="340"
+                y2="50"
+                stroke="#4ADE80"
+                stroke-width="3"
+              />
+              <text
+                x="50"
+                y="30"
+                fill="#4ADE80"
+                font-size="12"
+                font-weight="600"
+                font-family="JetBrains Mono, monospace"
+              >
+                main
+              </text>
+              <path
+                d="M 100 50 C 115 50, 115 100, 130 100"
+                stroke="#6C9CFC"
+                stroke-width="2.5"
+                fill="none"
+              />
+              <line
+                x1="130"
+                y1="100"
+                x2="260"
+                y2="100"
+                stroke="#6C9CFC"
+                stroke-width="2.5"
+              />
+              <text
+                x="130"
+                y="125"
+                fill="#6C9CFC"
+                font-size="10"
+                font-weight="500"
+                font-family="JetBrains Mono, monospace"
+              >
+                feature/contact-form
+              </text>
+              <path
+                d="M 160 50 C 175 50, 175 155, 190 155"
+                stroke="#A78BFA"
+                stroke-width="2.5"
+                fill="none"
+              />
+              <line
+                x1="190"
+                y1="155"
+                x2="320"
+                y2="155"
+                stroke="#A78BFA"
+                stroke-width="2.5"
+              />
+              <text
+                x="190"
+                y="180"
+                fill="#A78BFA"
+                font-size="10"
+                font-weight="500"
+                font-family="JetBrains Mono, monospace"
+              >
+                feature/new-header
+              </text>
+              <circle
+                cx="70"
+                cy="50"
+                r="5"
+                fill="#0F1117"
+                stroke="#4ADE80"
+                stroke-width="2"
+              />
+              <circle cx="100" cy="50" r="5" fill="#4ADE80" />
+              <circle cx="160" cy="50" r="5" fill="#4ADE80" />
+              <circle
+                cx="170"
+                cy="100"
+                r="5"
+                fill="#0F1117"
+                stroke="#6C9CFC"
+                stroke-width="2"
+              />
+              <circle
+                cx="215"
+                cy="100"
+                r="5"
+                fill="#0F1117"
+                stroke="#6C9CFC"
+                stroke-width="2"
+              />
+              <circle
+                cx="230"
+                cy="155"
+                r="5"
+                fill="#0F1117"
+                stroke="#A78BFA"
+                stroke-width="2"
+              />
+              <circle
+                cx="280"
+                cy="155"
+                r="5"
+                fill="#0F1117"
+                stroke="#A78BFA"
+                stroke-width="2"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full feature journey diagram -->
+      <div class="slide" data-section="B: Our Workflow">
+        <span class="tag green">Workflow</span>
+        <h2>The Full Feature Journey</h2>
+        <div class="diagram-box" style="padding: 1.5rem 0.5rem">
+          <svg
+            viewBox="0 0 920 430"
+            style="width: 100%"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <!--
+          LANES (y positions):
+          main      = 35
+          feature A = 95
+          feature B = 135
+          develop   = 205
+          staging   = 260
+          preprod   = 320
+          labels    = 395
+          
+          Branch labels on left (x 30-88), lines from x 90 to 890
+        -->
+
+            <!-- ═══ LANE: MAIN (y=35) ═══ -->
+            <line
+              x1="90"
+              y1="35"
+              x2="890"
+              y2="35"
+              stroke="#4ADE80"
+              stroke-width="3"
+            />
+            <text
+              x="30"
+              y="40"
+              fill="#4ADE80"
+              font-size="10"
+              font-weight="600"
+              font-family="JetBrains Mono, monospace"
+            >
+              main
+            </text>
+            <circle cx="870" cy="35" r="6" fill="#4ADE80" />
+            <text
+              x="850"
+              y="22"
+              fill="#4ADE80"
+              font-size="8"
+              font-weight="600"
+              font-family="DM Sans, sans-serif"
+            >
+              🏷 tag
+            </text>
+
+            <!-- ═══ LANE: FEATURE A (y=95) ═══ -->
+            <path
+              d="M 140 35 Q 150 35 157 55 Q 164 80 175 90"
+              stroke="#6C9CFC"
+              stroke-width="2"
+              fill="none"
+            />
+            <line
+              x1="175"
+              y1="90"
+              x2="500"
+              y2="90"
+              stroke="#6C9CFC"
+              stroke-width="2.5"
+            />
+            <text
+              x="30"
+              y="95"
+              fill="#6C9CFC"
+              font-size="8"
+              font-weight="500"
+              font-family="JetBrains Mono, monospace"
+            >
+              feature/
+            </text>
+            <text
+              x="30"
+              y="106"
+              fill="#6C9CFC"
+              font-size="8"
+              font-weight="500"
+              font-family="JetBrains Mono, monospace"
+            >
+              contact-form
+            </text>
+            <circle
+              cx="230"
+              cy="90"
+              r="3.5"
+              fill="#0F1117"
+              stroke="#6C9CFC"
+              stroke-width="2"
+            />
+            <circle
+              cx="280"
+              cy="90"
+              r="3.5"
+              fill="#0F1117"
+              stroke="#6C9CFC"
+              stroke-width="2"
+            />
+            <circle
+              cx="340"
+              cy="90"
+              r="3.5"
+              fill="#0F1117"
+              stroke="#6C9CFC"
+              stroke-width="2"
+            />
+
+            <!-- ═══ LANE: FEATURE B (y=135) ═══ -->
+            <path
+              d="M 170 35 Q 180 35 187 65 Q 194 110 205 130"
+              stroke="#A78BFA"
+              stroke-width="2"
+              fill="none"
+            />
+            <line
+              x1="205"
+              y1="130"
+              x2="500"
+              y2="130"
+              stroke="#A78BFA"
+              stroke-width="2.5"
+            />
+            <text
+              x="30"
+              y="135"
+              fill="#A78BFA"
+              font-size="8"
+              font-weight="500"
+              font-family="JetBrains Mono, monospace"
+            >
+              feature/
+            </text>
+            <text
+              x="30"
+              y="146"
+              fill="#A78BFA"
+              font-size="8"
+              font-weight="500"
+              font-family="JetBrains Mono, monospace"
+            >
+              new-header
+            </text>
+            <circle
+              cx="260"
+              cy="130"
+              r="3.5"
+              fill="#0F1117"
+              stroke="#A78BFA"
+              stroke-width="2"
+            />
+            <circle
+              cx="320"
+              cy="130"
+              r="3.5"
+              fill="#0F1117"
+              stroke="#A78BFA"
+              stroke-width="2"
+            />
+            <circle
+              cx="380"
+              cy="130"
+              r="3.5"
+              fill="#0F1117"
+              stroke="#A78BFA"
+              stroke-width="2"
+            />
+
+            <!-- ═══ LANE: DEVELOP (y=205) ═══ -->
+            <line
+              x1="90"
+              y1="205"
+              x2="890"
+              y2="205"
+              stroke="#22D3EE"
+              stroke-width="2"
+              stroke-opacity="0.3"
+            />
+            <text
+              x="30"
+              y="210"
+              fill="#22D3EE"
+              font-size="10"
+              font-weight="500"
+              font-family="JetBrains Mono, monospace"
+            >
+              develop
+            </text>
+
+            <!-- ═══ LANE: STAGING (y=260) ═══ -->
+            <line
+              x1="90"
+              y1="260"
+              x2="890"
+              y2="260"
+              stroke="#FB923C"
+              stroke-width="2"
+              stroke-opacity="0.3"
+            />
+            <text
+              x="30"
+              y="265"
+              fill="#FB923C"
+              font-size="10"
+              font-weight="500"
+              font-family="JetBrains Mono, monospace"
+            >
+              staging
+            </text>
+
+            <!-- ═══ LANE: PREPROD (y=320) ═══ -->
+            <line
+              x1="90"
+              y1="320"
+              x2="890"
+              y2="320"
+              stroke="#A78BFA"
+              stroke-width="2"
+              stroke-opacity="0.3"
+            />
+            <text
+              x="30"
+              y="325"
+              fill="#A78BFA"
+              font-size="10"
+              font-weight="500"
+              font-family="JetBrains Mono, monospace"
+            >
+              preprod
+            </text>
+
+            <!-- ═══ Feature A → develop (x=250) ═══ -->
+            <line
+              x1="250"
+              y1="94"
+              x2="250"
+              y2="201"
+              stroke="#22D3EE"
+              stroke-width="1.3"
+              stroke-dasharray="4 3"
+            />
+            <circle cx="250" cy="205" r="3.5" fill="#22D3EE" />
+            <text
+              x="235"
+              y="170"
+              fill="#22D3EE"
+              font-size="7"
+              font-weight="500"
+              font-family="DM Sans, sans-serif"
+            >
+              PR
+            </text>
+
+            <!-- ═══ Feature B → develop (x=300) ═══ -->
+            <line
+              x1="300"
+              y1="134"
+              x2="300"
+              y2="201"
+              stroke="#22D3EE"
+              stroke-width="1.3"
+              stroke-dasharray="4 3"
+            />
+            <circle cx="300" cy="205" r="3.5" fill="#22D3EE" />
+            <text
+              x="285"
+              y="180"
+              fill="#22D3EE"
+              font-size="7"
+              font-weight="500"
+              font-family="DM Sans, sans-serif"
+            >
+              PR
+            </text>
+
+            <!-- ═══ Feature A → staging (x=380) ═══ -->
+            <line
+              x1="380"
+              y1="94"
+              x2="380"
+              y2="256"
+              stroke="#FB923C"
+              stroke-width="1.3"
+              stroke-dasharray="4 3"
+            />
+            <circle cx="380" cy="260" r="3.5" fill="#FB923C" />
+            <text
+              x="365"
+              y="230"
+              fill="#FB923C"
+              font-size="7"
+              font-weight="500"
+              font-family="DM Sans, sans-serif"
+            >
+              PR
+            </text>
+
+            <!-- ═══ Feature B → staging (x=430) ═══ -->
+            <line
+              x1="430"
+              y1="134"
+              x2="430"
+              y2="256"
+              stroke="#FB923C"
+              stroke-width="1.3"
+              stroke-dasharray="4 3"
+            />
+            <circle cx="430" cy="260" r="3.5" fill="#FB923C" />
+            <text
+              x="415"
+              y="230"
+              fill="#FB923C"
+              font-size="7"
+              font-weight="500"
+              font-family="DM Sans, sans-serif"
+            >
+              PR
+            </text>
+
+            <!-- ═══ RELEASE BRANCH (from main at x=540) ═══ -->
+            <path
+              d="M 540 35 Q 550 35 557 55 Q 564 75 575 85"
+              stroke="#FACC15"
+              stroke-width="2"
+              fill="none"
+            />
+            <line
+              x1="575"
+              y1="85"
+              x2="710"
+              y2="85"
+              stroke="#FACC15"
+              stroke-width="2.5"
+            />
+            <text
+              x="577"
+              y="78"
+              fill="#FACC15"
+              font-size="8"
+              font-weight="500"
+              font-family="JetBrains Mono, monospace"
+            >
+              release/2026-03
+            </text>
+
+            <!-- ═══ Feature A → release (x=500) ═══ -->
+            <path
+              d="M 500 90 L 575 90"
+              stroke="#6C9CFC"
+              stroke-width="1.3"
+              stroke-dasharray="4 3"
+            />
+            <text
+              x="520"
+              y="84"
+              fill="#8B90A0"
+              font-size="7"
+              font-family="DM Sans, sans-serif"
+            >
+              PR
+            </text>
+
+            <!-- ═══ Feature B → release ═══ -->
+            <path
+              d="M 500 130 Q 530 130 550 110 Q 565 95 575 93"
+              stroke="#A78BFA"
+              stroke-width="1.3"
+              stroke-dasharray="4 3"
+              fill="none"
+            />
+            <text
+              x="520"
+              y="128"
+              fill="#8B90A0"
+              font-size="7"
+              font-family="DM Sans, sans-serif"
+            >
+              PR
+            </text>
+
+            <!-- ═══ Release → Preprod (x=690) ═══ -->
+            <line
+              x1="690"
+              y1="89"
+              x2="690"
+              y2="316"
+              stroke="#A78BFA"
+              stroke-width="1.3"
+              stroke-dasharray="4 3"
+            />
+            <circle cx="690" cy="320" r="3.5" fill="#A78BFA" />
+            <text
+              x="696"
+              y="210"
+              fill="#A78BFA"
+              font-size="7"
+              font-weight="500"
+              font-family="DM Sans, sans-serif"
+            >
+              PR
+            </text>
+            <text
+              x="696"
+              y="220"
+              fill="#8B90A0"
+              font-size="7"
+              font-family="DM Sans, sans-serif"
+            >
+              2 approvals
+            </text>
+
+            <!-- ═══ Preprod → Main (x=800) ═══ -->
+            <line
+              x1="800"
+              y1="316"
+              x2="800"
+              y2="39"
+              stroke="#4ADE80"
+              stroke-width="1.3"
+              stroke-dasharray="4 3"
+            />
+            <circle cx="800" cy="35" r="3.5" fill="#4ADE80" />
+            <text
+              x="806"
+              y="185"
+              fill="#4ADE80"
+              font-size="7"
+              font-weight="500"
+              font-family="DM Sans, sans-serif"
+            >
+              PR
+            </text>
+            <text
+              x="806"
+              y="195"
+              fill="#8B90A0"
+              font-size="7"
+              font-family="DM Sans, sans-serif"
+            >
+              2 approvals
+            </text>
+
+            <!-- ═══ Step labels ═══ -->
+            <rect
+              x="100"
+              y="390"
+              width="13"
+              height="13"
+              rx="7"
+              fill="rgba(108,156,252,0.2)"
+            />
+            <text
+              x="103"
+              y="400"
+              fill="#6C9CFC"
+              font-size="8"
+              font-weight="700"
+            >
+              1
+            </text>
+            <text
+              x="118"
+              y="400"
+              fill="#8B90A0"
+              font-size="8"
+              font-family="DM Sans, sans-serif"
+            >
+              Branch + build
+            </text>
+
+            <rect
+              x="225"
+              y="390"
+              width="13"
+              height="13"
+              rx="7"
+              fill="rgba(34,211,238,0.2)"
+            />
+            <text
+              x="228"
+              y="400"
+              fill="#22D3EE"
+              font-size="8"
+              font-weight="700"
+            >
+              2
+            </text>
+            <text
+              x="243"
+              y="400"
+              fill="#8B90A0"
+              font-size="8"
+              font-family="DM Sans, sans-serif"
+            >
+              Test on dev
+            </text>
+
+            <rect
+              x="340"
+              y="390"
+              width="13"
+              height="13"
+              rx="7"
+              fill="rgba(251,146,60,0.2)"
+            />
+            <text
+              x="343"
+              y="400"
+              fill="#FB923C"
+              font-size="8"
+              font-weight="700"
+            >
+              3
+            </text>
+            <text
+              x="358"
+              y="400"
+              fill="#8B90A0"
+              font-size="8"
+              font-family="DM Sans, sans-serif"
+            >
+              Client UAT
+            </text>
+
+            <rect
+              x="460"
+              y="390"
+              width="13"
+              height="13"
+              rx="7"
+              fill="rgba(250,204,21,0.2)"
+            />
+            <text
+              x="463"
+              y="400"
+              fill="#FACC15"
+              font-size="8"
+              font-weight="700"
+            >
+              4
+            </text>
+            <text
+              x="478"
+              y="400"
+              fill="#8B90A0"
+              font-size="8"
+              font-family="DM Sans, sans-serif"
+            >
+              Release branch
+            </text>
+
+            <rect
+              x="610"
+              y="390"
+              width="13"
+              height="13"
+              rx="7"
+              fill="rgba(167,139,250,0.2)"
+            />
+            <text
+              x="613"
+              y="400"
+              fill="#A78BFA"
+              font-size="8"
+              font-weight="700"
+            >
+              5
+            </text>
+            <text
+              x="628"
+              y="400"
+              fill="#8B90A0"
+              font-size="8"
+              font-family="DM Sans, sans-serif"
+            >
+              Preprod test
+            </text>
+
+            <rect
+              x="760"
+              y="390"
+              width="13"
+              height="13"
+              rx="7"
+              fill="rgba(74,222,128,0.2)"
+            />
+            <text
+              x="763"
+              y="400"
+              fill="#4ADE80"
+              font-size="8"
+              font-weight="700"
+            >
+              6
+            </text>
+            <text
+              x="778"
+              y="400"
+              fill="#8B90A0"
+              font-size="8"
+              font-family="DM Sans, sans-serif"
+            >
+              Go live!
+            </text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Steps 1-3 -->
+      <div class="slide" data-section="B: Our Workflow">
+        <span class="tag green">Workflow</span>
+        <h2>Steps 1–3: Build → Dev → Staging</h2>
+        <div class="two-col">
+          <div class="steps">
+            <div class="step">
+              <div class="step-num">1</div>
+              <div class="step-content">
+                <h4>Start feature</h4>
+                <div class="code-block" style="font-size: 0.75rem">
+                  <span class="cmd">git checkout</span> main &&
+                  <span class="cmd">git pull</span><br />
+                  <span class="cmd">git checkout</span>
+                  <span class="flag">-b</span>
+                  <span class="branch">feature/contact-form</span><br />
+                  <span class="comment"># work, commit, push</span>
+                </div>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num">2</div>
+              <div class="step-content">
+                <h4>PR → <code style="color: var(--cyan)">develop</code></h4>
+                <p>Self-merge OK. Testing sandbox.</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num">3</div>
+              <div class="step-content">
+                <h4>PR → <code style="color: var(--orange)">staging</code></h4>
+                <p>Needs approval. Code review here.</p>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div
+              class="card"
+              style="border-color: var(--red); border-width: 2px"
+            >
+              <h3 style="color: var(--red)">⚠️ Merge conflicts?</h3>
+              <p style="margin-bottom: 0.5rem">
+                Do <strong style="color: var(--text)">NOT</strong> merge
+                <code>develop</code>/<code>staging</code> into your feature.
+              </p>
+              <p>
+                Create a throwaway:<br />
+                <code style="color: var(--accent)"
+                  >feature/contact-form-DEVELOP</code
+                ><br />
+                Resolve there → merge → delete it.
+              </p>
+              <p style="margin-top: 0.5rem; color: var(--green)">
+                Original stays clean ✓
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Steps 4-6 -->
+      <div class="slide" data-section="B: Our Workflow">
+        <span class="tag green">Workflow</span>
+        <h2>Steps 4–6: Release</h2>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <h4>
+                Create release branch from
+                <code style="color: var(--green)">main</code>
+              </h4>
+              <div style="display: flex; gap: 1.5rem; flex-wrap: wrap">
+                <div
+                  class="code-block"
+                  style="font-size: 0.75rem; flex: 1; min-width: 250px"
+                >
+                  <span class="cmd">git checkout</span> main &&
+                  <span class="cmd">git pull</span><br />
+                  <span class="cmd">git checkout</span>
+                  <span class="flag">-b</span>
+                  <span class="branch">release/2026-03-12</span>
+                </div>
+                <div style="font-size: 0.88rem; flex: 1; min-width: 180px">
+                  PR features into it:<br />
+                  <code style="font-size: 0.8rem; color: var(--accent)"
+                    >feature/*</code
+                  >
+                  →
+                  <code style="font-size: 0.8rem; color: var(--yellow)"
+                    >release/2026-03-12</code
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">5</div>
+            <div class="step-content">
+              <h4>
+                PR → <code style="color: var(--purple)">preprod</code> · 2
+                approvals
+              </h4>
+              <p>
+                <span style="color: var(--green)"
+                  >Quick bug → fix in release branch</span
+                >
+                ·
+                <span style="color: var(--red)">Big bug → abandon release</span>
+              </p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">6</div>
+            <div class="step-content">
+              <h4>
+                PR → <code style="color: var(--green)">main</code> · 2 approvals
+                · 🚀
+              </h4>
+              <div class="code-block" style="font-size: 0.75rem">
+                <span class="cmd">git tag</span> <span class="flag">-a</span>
+                <span class="string">release-2026-03-12</span>
+                <span class="flag">-m</span>
+                <span class="string">"Contact form, new header"</span><br />
+                <span class="cmd">git push</span>
+                <span class="flag">--tags</span>
+              </div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">7</div>
+            <div class="step-content">
+              <h4>Create release in GitHub</h4>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Post-release sync -->
+      <div class="slide" data-section="B: Our Workflow">
+        <span class="tag red">Critical</span>
+        <h2>Step 8: Post-Release Sync</h2>
+        <div
+          class="card"
+          style="
+            border-color: var(--green);
+            border-width: 2px;
+            margin-bottom: 1rem;
+          "
+        >
+          <h3 style="color: var(--green)">Sync merge (what we usually do)</h3>
+          <div
+            style="
+              font-size: 0.92rem;
+              line-height: 1.8;
+              color: var(--text);
+              margin-top: 0.3rem;
+            "
+          >
+            1. Create <code>sync/release</code> from
+            <code style="color: var(--green)">main</code><br />
+            2. PR → <code style="color: var(--cyan)">develop</code>, resolve
+            conflicts, merge<br />
+            3. Delete branch, recreate from
+            <code style="color: var(--green)">main</code><br />
+            4. PR → <code style="color: var(--orange)">staging</code>, resolve
+            conflicts, merge<br />
+            5. Delete branch
+          </div>
+          <p
+            style="
+              margin-top: 0.5rem;
+              font-size: 0.85rem;
+              color: var(--text-muted);
+            "
+          >
+            Preserves in-progress testing on both environments.
+          </p>
+        </div>
+        <div class="card" style="border-color: var(--border)">
+          <h3 style="color: var(--text-muted)">Alternative: Reset (rare)</h3>
+          <p>
+            Delete + recreate <code>develop</code> &amp;
+            <code>staging</code> from <code>main</code>. Only if both branches
+            are clear.
+          </p>
+        </div>
+        <div class="highlight-box" style="margin-top: 1rem">
+          <p>
+            🔑 <strong>Skip this and PRs break.</strong> New PRs show phantom
+            diffs of released code.
+          </p>
+        </div>
+      </div>
+
+      <!-- Hotfixes -->
+      <div class="slide" data-section="B: Our Workflow">
+        <span class="tag red">Workflow</span>
+        <h2>Hotfixes</h2>
+        <div class="two-col wide-narrow">
+          <div>
+            <div class="code-block">
+              <span class="cmd">git checkout</span> main &&
+              <span class="cmd">git pull</span><br />
+              <span class="cmd">git checkout</span>
+              <span class="flag">-b</span>
+              <span class="branch">hotfix/broken-checkout-2026-03-12</span
+              ><br />
+              <span class="comment"># fix, commit, push</span>
+            </div>
+            <div
+              class="flow-horizontal"
+              style="margin-top: 1.5rem; justify-content: flex-start"
+            >
+              <div
+                class="flow-box"
+                style="
+                  border-color: var(--red);
+                  background: var(--red-dim);
+                  color: var(--red);
+                  font-size: 0.78rem;
+                "
+              >
+                hotfix/*
+              </div>
+              <div class="flow-arrow">→</div>
+              <div
+                class="flow-box"
+                style="
+                  border-color: var(--purple);
+                  background: var(--purple-dim);
+                  color: var(--purple);
+                  font-size: 0.78rem;
+                "
+              >
+                preprod
+              </div>
+              <div class="flow-arrow">→</div>
+              <div
+                class="flow-box"
+                style="
+                  border-color: var(--green);
+                  background: var(--green-dim);
+                  color: var(--green);
+                  font-size: 0.78rem;
+                "
+              >
+                main
+              </div>
+              <div class="flow-arrow">→</div>
+              <div style="font-size: 0.8rem; color: var(--text-muted)">
+                🏷 tag + sync
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Still requires</h3>
+            <div style="font-size: 0.9rem; line-height: 1.8">
+              ✓ preprod matches main first<br />
+              ✓ 2 approvals (preprod PR)<br />
+              ✓ 2 approvals (main PR)<br />
+              ✓ Tag + post-release sync
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SECTION C: WORKED EXAMPLE ═══ -->
+      <div class="slide section-divider" data-section="C: Worked Example">
+        <span class="section-number">C</span>
+        <h1>Worked Example</h1>
+        <p>A realistic week, start to finish</p>
+      </div>
+
+      <!-- Scenario setup -->
+      <div class="slide" data-section="C: Worked Example">
+        <span class="tag cyan">Scenario</span>
+        <h2>The Setup</h2>
+        <div class="two-col">
+          <div>
+            <div class="card" style="margin-bottom: 1rem">
+              <h3>👩‍💻 Sarah</h3>
+              <p>
+                <code style="color: var(--accent)">feature/contact-form</code>
+              </p>
+            </div>
+            <div class="card">
+              <h3>👨‍💻 Tom</h3>
+              <p>
+                <code style="color: var(--purple)">feature/new-header</code>
+              </p>
+            </div>
+          </div>
+          <div
+            class="card"
+            style="
+              background: rgba(108, 156, 252, 0.06);
+              border-color: var(--accent);
+            "
+          >
+            <h3 style="color: var(--accent)">The Week</h3>
+            <div style="font-size: 0.95rem; line-height: 2; color: var(--text)">
+              <strong>Mon:</strong> Branch from main<br />
+              <strong>Tue–Wed:</strong> Build, test on dev<br />
+              <strong>Thu:</strong> Staging for UAT<br />
+              <strong>Fri:</strong> Release day 🚀
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mon-Thu timeline -->
+      <div class="slide" data-section="C: Worked Example">
+        <span class="tag cyan">Scenario</span>
+        <h2>Monday → Thursday</h2>
+        <div class="two-col">
+          <div class="timeline">
+            <div class="timeline-item green">
+              <div class="tl-time">Monday</div>
+              <div class="tl-action">
+                Both branch from <code style="color: var(--green)">main</code>
+              </div>
+            </div>
+            <div class="timeline-item cyan">
+              <div class="tl-time">Tuesday</div>
+              <div class="tl-action">
+                Sarah →
+                <code style="color: var(--cyan)">develop</code> (self-merge)
+              </div>
+            </div>
+            <div class="timeline-item cyan">
+              <div class="tl-time">Wednesday AM</div>
+              <div class="tl-action">
+                Tom → <code style="color: var(--cyan)">develop</code>
+              </div>
+            </div>
+            <div class="timeline-item orange">
+              <div class="tl-time">Wednesday PM</div>
+              <div class="tl-action">
+                Sarah →
+                <code style="color: var(--orange)">staging</code> (approved)
+              </div>
+            </div>
+            <div class="timeline-item red">
+              <div class="tl-time">Thursday</div>
+              <div class="tl-action">
+                Tom → <code style="color: var(--orange)">staging</code> —
+                conflict ⚡
+              </div>
+            </div>
+            <div class="timeline-item orange">
+              <div class="tl-time">Thursday (fix)</div>
+              <div class="tl-action">
+                Throwaway: <code>feature/new-header-STAGING</code>
+              </div>
+              <div class="tl-detail">
+                Resolve → merge → delete. Original clean ✓
+              </div>
+            </div>
+          </div>
+          <div class="card" style="border-color: var(--red); border-width: 2px">
+            <h3 style="color: var(--red)">⚡ Tom's conflict</h3>
+            <div class="code-block" style="font-size: 0.73rem">
+              <span class="cmd">git checkout</span>
+              <span class="branch">feature/new-header</span><br />
+              <span class="cmd">git checkout</span>
+              <span class="flag">-b</span>
+              <span class="branch">feature/new-header-STAGING</span><br />
+              <span class="comment"># PR this → staging</span><br />
+              <span class="comment"># Resolve conflicts, merge, delete</span>
+            </div>
+            <div class="highlight-box" style="margin-top: 0.75rem">
+              <p>
+                Throwaway branch = key technique. Keeps the real feature branch
+                clean for the release.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Friday release -->
+      <div class="slide" data-section="C: Worked Example">
+        <span class="tag cyan">Scenario</span>
+        <h2>Friday: Release Day 🚀</h2>
+        <div class="timeline">
+          <div class="timeline-item yellow">
+            <div class="tl-time">9:00 AM</div>
+            <div class="tl-action">
+              Create
+              <code style="color: var(--yellow)">release/2026-03-12</code> from
+              <code style="color: var(--green)">main</code>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="tl-time">9:15 AM</div>
+            <div class="tl-action">
+              PR both features →
+              <code style="color: var(--yellow)">release/2026-03-12</code>
+            </div>
+          </div>
+          <div class="timeline-item purple">
+            <div class="tl-time">10:00 AM</div>
+            <div class="tl-action">
+              PR release → <code style="color: var(--purple)">preprod</code> ·
+              <strong>2 approvals</strong>
+            </div>
+          </div>
+          <div class="timeline-item purple">
+            <div class="tl-time">10:30 – 12:00</div>
+            <div class="tl-action">Test on pre-production</div>
+          </div>
+          <div class="timeline-item green">
+            <div class="tl-time">1:00 PM</div>
+            <div class="tl-action">
+              PR <code style="color: var(--purple)">preprod</code> →
+              <code style="color: var(--green)">main</code> ·
+              <strong>2 approvals</strong> · Live! 🎉
+            </div>
+          </div>
+          <div class="timeline-item green">
+            <div class="tl-time">1:15 PM</div>
+            <div class="tl-action">
+              <code>git tag -a release-2026-03-12</code>
+            </div>
+          </div>
+          <div class="timeline-item red">
+            <div class="tl-time">1:30 PM</div>
+            <div class="tl-action">⚠️ Post-release sync</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SECTION D: TROUBLESHOOTING ═══ -->
+      <div class="slide section-divider" data-section="D: Reference">
+        <span class="section-number">D</span>
+        <h1>Troubleshooting &<br />Reference</h1>
+        <p>Common issues, conflicts, cheat sheet</p>
+      </div>
+
+      <!-- Merge conflicts -->
+      <div class="slide" data-section="D: Reference">
+        <span class="tag purple">Troubleshooting</span>
+        <h2>Merge Conflicts</h2>
+        <div class="two-col">
+          <div>
+            <div class="card" style="margin-bottom: 0.75rem">
+              <h3>Two people edited the same lines</h3>
+              <p>Git can't decide → asks you to choose</p>
+            </div>
+            <div class="card">
+              <h3>To resolve</h3>
+              <div
+                style="font-size: 0.9rem; line-height: 1.8; color: var(--text)"
+              >
+                1. Choose which version (or combine)<br />
+                2. Remove the markers<br />
+                3. Save, commit
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3 style="margin-bottom: 0.5rem">What it looks like:</h3>
+            <div class="conflict-block">
+              <span class="conflict-marker"
+                >&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</span
+              ><br />
+              <span class="conflict-yours">&lt;nav class="nav-primary"&gt;</span
+              ><br />
+              <span class="conflict-yours"
+                >&nbsp;&nbsp;&lt;a href="/contact"&gt;Contact&lt;/a&gt;</span
+              ><br />
+              <span class="conflict-marker">=======</span><br />
+              <span class="conflict-theirs"
+                >&lt;nav class="nav-redesign"&gt;</span
+              ><br />
+              <span class="conflict-theirs"
+                >&nbsp;&nbsp;&lt;a href="/get-in-touch"&gt;Get In
+                Touch&lt;/a&gt;</span
+              ><br />
+              <span class="conflict-marker"
+                >&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/new-header</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Common issues -->
+      <div class="slide" data-section="D: Reference">
+        <span class="tag purple">Troubleshooting</span>
+        <h2>Common Issues</h2>
+        <div style="display: flex; flex-direction: column; gap: 0.75rem">
+          <div class="card">
+            <h3 style="color: var(--red)">😱 PR shows code I didn't write</h3>
+            <p>
+              <strong style="color: var(--text)">Cause:</strong> Post-release
+              sync not done ·
+              <strong style="color: var(--green)">Fix:</strong> Run the sync
+            </p>
+          </div>
+          <div class="card">
+            <h3 style="color: var(--orange)">
+              🔀 Conflicts with develop/staging
+            </h3>
+            <p>
+              <strong style="color: var(--text)">Fix:</strong> Throwaway branch
+              <code>feature/name-develop</code> → resolve → merge → delete
+            </p>
+          </div>
+          <div class="card">
+            <h3 style="color: var(--purple)">
+              🗑 Accidentally merged develop into my feature
+            </h3>
+            <p>
+              <strong style="color: var(--text)">Fix:</strong> New branch from
+              <code>main</code>, cherry-pick only your commits
+            </p>
+            <div class="code-block" style="font-size: 0.75rem">
+              <span class="cmd">git checkout</span> main &&
+              <span class="cmd">git checkout</span>
+              <span class="flag">-b</span>
+              <span class="branch">feature/clean</span><br />
+              <span class="cmd">git cherry-pick</span>
+              <span class="string">abc123 def456 ghi789</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Your role -->
+      <div class="slide" data-section="D: Reference">
+        <span class="tag cyan">Reference</span>
+        <h2>Your Role</h2>
+        <div class="card-grid cols-3">
+          <div class="card">
+            <h3>🛠 Writing Code</h3>
+            <div
+              style="font-size: 0.88rem; line-height: 1.8; color: var(--text)"
+            >
+              → Branch from main<br />
+              → Commit &amp; push<br />
+              → PRs to dev, staging<br />
+              → Merge into releases
+            </div>
+          </div>
+          <div class="card">
+            <h3>👀 Reviewing PRs</h3>
+            <div
+              style="font-size: 0.88rem; line-height: 1.8; color: var(--text)"
+            >
+              → Review diffs<br />
+              → Comment &amp; feedback<br />
+              → Approve / request changes<br />
+              → 2 approvals for preprod/main
+            </div>
+          </div>
+          <div class="card">
+            <h3>✅ UAT / Testing</h3>
+            <div
+              style="font-size: 0.88rem; line-height: 1.8; color: var(--text)"
+            >
+              → Test on staging<br />
+              → Verify vs spec<br />
+              → Report bugs or sign off<br />
+              → Green light to go live
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Do's and Don'ts -->
+      <div class="slide" data-section="D: Reference">
+        <span class="tag cyan">Reference</span>
+        <h2>Do's & Don'ts</h2>
+        <div class="do-dont">
+          <div class="do-list">
+            <h3>✓ DO</h3>
+            <ul>
+              <li>Branch from <code>main</code></li>
+              <li>Keep features short-lived</li>
+              <li>Test in <code>develop</code> first</li>
+              <li>UAT on <code>staging</code></li>
+              <li>Sync after every release</li>
+              <li>Tag production releases</li>
+              <li>Descriptive branch names</li>
+              <li>Clear commit messages</li>
+            </ul>
+          </div>
+          <div class="dont-list">
+            <h3>✗ DON'T</h3>
+            <ul>
+              <li>Merge env branches into features</li>
+              <li>Push directly (always PRs)</li>
+              <li>Merge to <code>main</code>/<code>preprod</code> directly</li>
+              <li>Skip preprod testing</li>
+              <li>Forget post-release sync</li>
+              <li>Vague commit messages</li>
+              <li>Leave stale branches around</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cheat sheet -->
+      <div class="slide" data-section="D: Reference">
+        <span class="tag cyan">Reference</span>
+        <h2>Cheat Sheet</h2>
+        <div class="two-col">
+          <div>
+            <h3>Start a feature</h3>
+            <div class="code-block" style="font-size: 0.75rem">
+              <span class="cmd">git checkout</span> main &&
+              <span class="cmd">git pull</span><br />
+              <span class="cmd">git checkout</span>
+              <span class="flag">-b</span>
+              <span class="branch">feature/name</span><br />
+              <span class="cmd">git add</span> . &&
+              <span class="cmd">git commit</span> <span class="flag">-m</span>
+              <span class="string">"msg"</span><br />
+              <span class="cmd">git push</span> origin
+              <span class="branch">feature/name</span>
+            </div>
+            <h3 style="margin-top: 1rem">Release</h3>
+            <div class="code-block" style="font-size: 0.75rem">
+              <span class="cmd">git checkout</span> main &&
+              <span class="cmd">git pull</span><br />
+              <span class="cmd">git checkout</span>
+              <span class="flag">-b</span>
+              <span class="branch">release/YYYY-MM-DD</span>
+            </div>
+          </div>
+          <div>
+            <h3>Tag</h3>
+            <div class="code-block" style="font-size: 0.75rem">
+              <span class="cmd">git tag</span> <span class="flag">-a</span>
+              <span class="string">release-YYYY-MM-DD</span>
+              <span class="flag">-m</span>
+              <span class="string">"Description"</span><br />
+              <span class="cmd">git push</span> origin
+              <span class="string">release-YYYY-MM-DD</span>
+            </div>
+            <h3 style="margin-top: 1rem">Useful</h3>
+            <div class="code-block" style="font-size: 0.75rem">
+              <span class="cmd">git status</span
+              >&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                class="comment"
+                ># what's changed?</span
+              ><br />
+              <span class="cmd">git log</span>
+              <span class="flag">--oneline</span>&nbsp;&nbsp;&nbsp;<span
+                class="comment"
+                ># history</span
+              ><br />
+              <span class="cmd">git branch</span
+              >&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                class="comment"
+                ># list branches</span
+              ><br />
+              <span class="cmd">git stash</span
+              >&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                class="comment"
+                ># save temporarily</span
+              ><br />
+              <span class="cmd">git diff</span
+              >&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span
+                class="comment"
+                ># uncommitted changes</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key takeaways -->
+      <div class="slide" data-section="Wrap Up">
+        <span class="tag blue">Recap</span>
+        <h2>Five Takeaways</h2>
+        <div style="display: flex; flex-direction: column; gap: 0.75rem">
+          <div class="card icon-card">
+            <div
+              class="icon"
+              style="background: var(--green-dim); color: var(--green)"
+            >
+              1
+            </div>
+            <div>
+              <h3>
+                Branch from <code style="color: var(--green)">main</code> —
+                always
+              </h3>
+            </div>
+          </div>
+          <div class="card icon-card">
+            <div
+              class="icon"
+              style="background: var(--red-dim); color: var(--red)"
+            >
+              2
+            </div>
+            <div><h3>Never merge env branches into features</h3></div>
+          </div>
+          <div class="card icon-card">
+            <div
+              class="icon"
+              style="
+                background: rgba(108, 156, 252, 0.15);
+                color: var(--accent);
+              "
+            >
+              3
+            </div>
+            <div><h3>Everything goes through Pull Requests</h3></div>
+          </div>
+          <div class="card icon-card">
+            <div
+              class="icon"
+              style="background: var(--purple-dim); color: var(--purple)"
+            >
+              4
+            </div>
+            <div><h3>Release → preprod → main (2 approvals each)</h3></div>
+          </div>
+          <div class="card icon-card">
+            <div
+              class="icon"
+              style="background: var(--orange-dim); color: var(--orange)"
+            >
+              5
+            </div>
+            <div><h3>Sync develop &amp; staging after every release</h3></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Questions -->
+      <div class="slide title-slide" data-section="Wrap Up">
+        <h1>Questions?</h1>
+        <p class="meta" style="margin-top: 1.5rem">
+          Detailed troubleshooting → GIT_FLIGHT_RULES.md
+        </p>
+      </div>
+    </div>
+
+    <div class="nav-bar">
+      <button onclick="prevSlide()">← Prev</button>
+      <div class="nav-center">
+        <span class="section-label" id="sectionLabel">Welcome</span>
+        <span class="slide-counter" id="slideCounter">1 / 25</span>
+      </div>
+      <button onclick="nextSlide()">Next →</button>
+    </div>
+
+    <script>
+      const slides = document.querySelectorAll(".slide");
+      let current = 0;
+
+      function showSlide(n) {
+        slides[current].classList.remove("active");
+        current = Math.max(0, Math.min(n, slides.length - 1));
+        slides[current].classList.add("active");
+        document.getElementById("slideCounter").textContent = `${
+          current + 1
+        } / ${slides.length}`;
+        document.getElementById("sectionLabel").textContent =
+          slides[current].dataset.section || "";
+        document.getElementById("progressBar").style.width = `${
+          ((current + 1) / slides.length) * 100
+        }%`;
+      }
+      function nextSlide() {
+        showSlide(current + 1);
+      }
+      function prevSlide() {
+        showSlide(current - 1);
+      }
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " ") {
+          e.preventDefault();
+          nextSlide();
+        }
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          prevSlide();
+        }
+      });
+      slides[0].classList.add("active");
+      showSlide(0);
+    </script>
+  </body>
+</html>
